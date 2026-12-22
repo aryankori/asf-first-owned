@@ -1,4 +1,4 @@
-# ASF FirstOwned
+# ASF FirstOwned: see when you first got a Steam game
 
 An [ArchiSteamFarm](https://github.com/JustArchiNET/ArchiSteamFarm) plugin that tells you **when your account first got a game**, down to the second.
 
@@ -62,6 +62,27 @@ The output is `bin/Release/net10.0/ASFFirstOwned.dll`. The `ArchiSteamFarm` subm
 - It can only see games on the account the bot is logged into.
 - ASF ships as a trimmed single-file build, so this plugin sticks to well-trodden framework APIs and ASF's own web client. Keep that in mind if you extend it.
 
-## License
+## Project structure
 
-MIT
+```text
+ASFFirstOwned/FirstOwnedPlugin.cs   the command and its replies
+ASFFirstOwned/FirstOwnedFinder.cs   finds the earliest license for an app
+ASFFirstOwned/AppResolver.cs        turns a game name into an appID, and back
+ArchiSteamFarm/                     ASF source, as a Git submodule
+```
+
+## Tests
+
+No automated tests yet.
+
+## Tech stack
+
+- C# on .NET, built against the ArchiSteamFarm source
+
+## Status
+
+active. The command works for appIDs, full names and partial names.
+
+## Licence
+
+MIT, see [LICENSE](LICENSE).
