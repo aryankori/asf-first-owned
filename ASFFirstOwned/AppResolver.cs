@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
+using System.Threading;
 using System.Threading.Tasks;
 using ArchiSteamFarm.Core;
 using ArchiSteamFarm.Web.Responses;
@@ -13,7 +14,7 @@ internal static class AppResolver {
 	// Accepts "1422450", "app/1422450", a full name or a partial name.
 	// An appID yields exactly one candidate. A name yields the store search results (best match first), so the caller can pick the ones the account owns.
 	// Note: ASF ships as a trimmed single-file build, so only well-trodden framework APIs and ASF's own WebBrowser are used here.
-	internal static async Task<List<(uint AppID, string Name)>> Resolve(string query) {
+	internal static async Task<List<(uint AppID, string Name)>> Resolve(string query, CancellationToken cancellationToken) {
 		List<(uint AppID, string Name)> result = new();
 
 		if (string.IsNullOrWhiteSpace(query)) {
@@ -27,7 +28,7 @@ internal static class AppResolver {
 		}
 
 		if (uint.TryParse(query, out uint appID) && (appID > 0)) {
-			result.Add((appID, await GetName(appID).ConfigureAwait(false)));
+			result.Add((appID, await GetName(appID, cancellationToken).ConfigureAwait(false)));
 
 			return result;
 		}
@@ -39,7 +40,7 @@ internal static class AppResolver {
 		try {
 			Uri url = new("https://store.steampowered.com/api/storesearch/?cc=us&l=english&term=" + Uri.EscapeDataString(query));
 
-			ObjectResponse<SearchResponse>? response = await ASF.WebBrowser.UrlGetToJsonObject<SearchResponse>(url).ConfigureAwait(false);
+			ObjectResponse<SearchResponse>? response = await ASF.WebBrowser.UrlGetToJsonObject<SearchResponse>(url, cancellationToken: cancellationToken).ConfigureAwait(false);
 
 			if (response?.Content?.Items == null) {
 				return result;
@@ -56,7 +57,7 @@ internal static class AppResolver {
 					break;
 				}
 			}
-		} catch (Exception) {
+		} catch (Exception) when (!cancellationToken.IsCancellationRequested) {
 			// Searching is best effort, an empty list is reported to the user as "no match"
 		}
 
@@ -64,7 +65,7 @@ internal static class AppResolver {
 	}
 
 	// Works for games, DLC, demos and other apps. Falls back to "app <id>" when the store has no public listing (delisted, region locked, etc).
-	private static async Task<string> GetName(uint appID) {
+	private static async Task<string> GetName(uint appID, CancellationToken cancellationToken) {
 		string fallback = "app " + appID;
 
 		if (ASF.WebBrowser == null) {
@@ -74,12 +75,12 @@ internal static class AppResolver {
 		try {
 			Uri url = new("https://store.steampowered.com/api/appdetails?filters=basic&l=english&appids=" + appID);
 
-			ObjectResponse<Dictionary<string, AppDetailsEntry>>? response = await ASF.WebBrowser.UrlGetToJsonObject<Dictionary<string, AppDetailsEntry>>(url).ConfigureAwait(false);
+			ObjectResponse<Dictionary<string, AppDetailsEntry>>? response = await ASF.WebBrowser.UrlGetToJsonObject<Dictionary<string, AppDetailsEntry>>(url, cancellationToken: cancellationToken).ConfigureAwait(false);
 
 			if ((response?.Content != null) && response.Content.TryGetValue(appID.ToString(), out AppDetailsEntry? entry) && entry.Success && !string.IsNullOrEmpty(entry.Data?.Name)) {
 				return entry.Data.Name;
 			}
-		} catch (Exception) {
+		} catch (Exception) when (!cancellationToken.IsCancellationRequested) {
 			// The name is cosmetic, never fail the command because of it
 		}
 

@@ -42,11 +42,11 @@ Example:
 2. Put it in the `plugins` folder next to `ArchiSteamFarm.exe`.
 3. Restart ASF. The log should show `FirstOwned loaded`.
 
-Tested with ASF **6.3.11.7**. Other versions may work but are untested, and ASF plugins are generally built per ASF version.
+Tested with ASF **7.0.0.12**. Other versions may work but are untested, and ASF plugins are generally built per ASF version.
 
 ## Build
 
-Needs the .NET 10 SDK.
+Needs the .NET 11 SDK.
 
 ```
 git clone --recurse-submodules https://github.com/aryankori/asf-first-owned
@@ -54,7 +54,7 @@ cd asf-first-owned/ASFFirstOwned
 dotnet build -c Release
 ```
 
-The output is `bin/Release/net10.0/ASFFirstOwned.dll`. The `ArchiSteamFarm` submodule is pinned to tag `6.3.11.7`.
+The output is `bin/Release/net11.0/ASFFirstOwned.dll`. The `ArchiSteamFarm` submodule is pinned to tag `7.0.0.12`.
 
 ## Limits
 
