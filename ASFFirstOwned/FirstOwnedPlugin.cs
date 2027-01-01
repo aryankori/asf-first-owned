@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Composition;
 using System.Runtime.CompilerServices;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using ArchiSteamFarm.Core;
 using ArchiSteamFarm.Plugins.Interfaces;
@@ -12,17 +13,17 @@ using ArchiSteamFarm.Steam.Interaction;
 namespace ArchiSteamFarm.CustomPlugins.FirstOwned;
 
 [Export(typeof(IPlugin))]
-internal sealed class FirstOwnedPlugin : IBotCommand2 {
+internal sealed class FirstOwnedPlugin : IBotCommand {
 	public string Name => nameof(FirstOwnedPlugin);
 	public Version Version => typeof(FirstOwnedPlugin).Assembly.GetName().Version ?? new Version(1, 0);
 
-	public Task OnLoaded() {
+	public Task OnLoaded(CancellationToken cancellationToken = default) {
 		ASF.ArchiLogger.LogGenericInfo("FirstOwned loaded. Command: FIRSTOWNED [bots] <appID|name>");
 
 		return Task.CompletedTask;
 	}
 
-	public async Task<string?> OnBotCommand(Bot bot, EAccess access, string message, string[] args, ulong steamID = 0) {
+	public async Task<string?> OnBotCommand(Bot bot, EBotUserAccess access, string message, string[] args, ulong steamID = 0, CancellationToken cancellationToken = default) {
 		try {
 			return await Handle(bot, access, args).ConfigureAwait(false);
 		} catch (Exception e) {
@@ -40,7 +41,7 @@ internal sealed class FirstOwnedPlugin : IBotCommand2 {
 	}
 
 	[MethodImpl(MethodImplOptions.NoInlining)]
-	private static Plan MakePlan(Bot bot, EAccess access, string[] args) {
+	private static Plan MakePlan(Bot bot, EBotUserAccess access, string[] args) {
 		Plan plan = new();
 
 		if ((args.Length < 2) || !string.Equals(args[0], "FIRSTOWNED", StringComparison.OrdinalIgnoreCase)) {
@@ -49,7 +50,7 @@ internal sealed class FirstOwnedPlugin : IBotCommand2 {
 			return plan;
 		}
 
-		if (access < EAccess.Operator) {
+		if (access < EBotUserAccess.Operator) {
 			plan.Error = "Access denied.";
 
 			return plan;
@@ -62,7 +63,7 @@ internal sealed class FirstOwnedPlugin : IBotCommand2 {
 			HashSet<Bot>? named = Bot.GetBots(args[1]);
 
 			if ((named != null) && (named.Count > 0)) {
-				if (access < EAccess.Master) {
+				if (access < EBotUserAccess.Master) {
 					plan.Error = "Access denied: querying other bots needs Master access.";
 
 					return plan;
@@ -152,7 +153,7 @@ internal sealed class FirstOwnedPlugin : IBotCommand2 {
 		return sb.ToString();
 	}
 
-	private static async Task<string?> Handle(Bot bot, EAccess access, string[] args) {
+	private static async Task<string?> Handle(Bot bot, EBotUserAccess access, string[] args) {
 		Plan plan = MakePlan(bot, access, args);
 
 		if (plan.NotOurs) {
